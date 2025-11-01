@@ -47,4 +47,4 @@ jobs:
           tags: |
             ghcr.io/n-winspear/awx-ntfy-relay:latest
             ghcr.io/n-winspear/awx-ntfy-relay:main
-            ghcr.io/n-winspear/awx-ntfy-relay:sha-${{ github.sha || github.sha[0:7] }}
+            ghcr.io/n-winspear/awx-ntfy-relay:sha-${{ github.sha }}
