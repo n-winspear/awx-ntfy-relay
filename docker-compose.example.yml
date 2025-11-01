@@ -1,7 +1,7 @@
 ---
 services:
   awx-ntfy-relay:
-    image: ghcr.io/YOUR_GH_USER/awx-ntfy-relay:latest # or build: .
+    image: ghcr.io/n-winspear/awx-ntfy-relay:latest # or build: .
     # build: .
     container_name: awx-ntfy-relay
     environment:
@@ -15,12 +15,12 @@ services:
       - traefik_proxy
       - backend
     labels:
-      - 'traefik.enable=true'
-      - 'traefik.http.routers.awx-ntfy-relay.rule=Host(`relay.ayther.duckdns.org`)'
-      - 'traefik.http.routers.awx-ntfy-relay.entrypoints=websecure'
-      - 'traefik.http.routers.awx-ntfy-relay.tls=true'
-      - 'traefik.http.routers.awx-ntfy-relay.middlewares=secure-headers@file'
-      - 'traefik.http.services.awx-ntfy-relay.loadbalancer.server.port=3000'
+      traefik.enable: true
+      traefik.http.routers.awx-ntfy-relay.rule: Host(`relay.ayther.duckdns.org`)
+      traefik.http.routers.awx-ntfy-relay.entrypoints: websecure
+      traefik.http.routers.awx-ntfy-relay.tls: true
+      traefik.http.routers.awx-ntfy-relay.middlewares: secure-headers@file
+      traefik.http.services.awx-ntfy-relay.loadbalancer.server.port: 3000
 
 networks:
   traefik_proxy:
