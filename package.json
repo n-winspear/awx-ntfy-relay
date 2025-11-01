@@ -1,0 +1,23 @@
+{
+  "name": "awx-ntfy-relay",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Tiny AWX → NTFY webhook relay (transforms AWX JSON into NTFY headers/body).",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc -p .",
+    "start": "node dist/index.js",
+    "dev": "tsx watch src/index.ts",
+    "lint": "node -e \"console.log('lint placeholder')\""
+  },
+  "dependencies": {
+    "fastify": "^5.6.1",
+    "undici": "^6.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.9.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

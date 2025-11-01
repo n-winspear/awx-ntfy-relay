@@ -1,0 +1,29 @@
+---
+services:
+  awx-ntfy-relay:
+    image: ghcr.io/YOUR_GH_USER/awx-ntfy-relay:latest # or build: .
+    # build: .
+    container_name: awx-ntfy-relay
+    environment:
+      PORT: '3000'
+      NTFY_BASE: 'http://ntfy:80' # service name on same network
+      NTFY_TOPIC: 'awx'
+      RELAY_TOKEN: 'super-long-random-shared-secret'
+      # NTFY_USER: "user"                          # if your topic is protected
+      # NTFY_PASS: "pass"
+    networks:
+      - traefik_proxy
+      - backend
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.awx-ntfy-relay.rule=Host(`relay.ayther.duckdns.org`)'
+      - 'traefik.http.routers.awx-ntfy-relay.entrypoints=websecure'
+      - 'traefik.http.routers.awx-ntfy-relay.tls=true'
+      - 'traefik.http.routers.awx-ntfy-relay.middlewares=secure-headers@file'
+      - 'traefik.http.services.awx-ntfy-relay.loadbalancer.server.port=3000'
+
+networks:
+  traefik_proxy:
+    external: true
+  backend:
+    external: true
