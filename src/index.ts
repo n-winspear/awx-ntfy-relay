@@ -16,7 +16,7 @@ app.get('/health', async () => ({ ok: true }));
 
 type AwxPayload = Record<string, any>;
 
-function buildNtfyHeaders(p: AwxPayload) {
+function buildNtfyHeaders(p: Record<string, any>) {
   const status = (p.status || p.job?.status || '').toString().toLowerCase();
   const success = status === 'successful' || status === 'success';
   const failed = status === 'failed' || status === 'error';
@@ -26,21 +26,31 @@ function buildNtfyHeaders(p: AwxPayload) {
   const action = (p.app_action || '').toString();
   const stack = (p.stack_name || '').toString();
 
-  const titleEmoji = success ? '✅' : failed ? '❌' : '⚙️';
-  const titleCore = action ? action.toUpperCase() : status.toUpperCase();
-  const title = [titleEmoji, jobName, titleCore, host ? `on ${host}` : '']
+  // Title without emoji (ASCII-safe)
+  const titleCore = action
+    ? action.toUpperCase()
+    : (status || 'STATUS').toUpperCase();
+  const title = [jobName, titleCore, host ? `on ${host}` : '']
     .filter(Boolean)
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim();
 
+  // Tags: add emoji via tag-names supported by ntfy
+  const tags: string[] = [
+    success ? 'white_check_mark' : failed ? 'x' : '', // emoji tag
+    'awx',
+    status || 'unknown',
+    stack || '',
+    action || '',
+  ].filter(Boolean);
+
   const hdrs: Record<string, string> = {
     Title: title,
     Priority: failed ? 'high' : success ? 'default' : 'low',
-    Tags: ['awx', status, stack || undefined, action || undefined]
-      .filter(Boolean)
-      .join(','),
+    Tags: tags.join(','),
   };
+
   if (p.url) hdrs['Click'] = String(p.url);
   return hdrs;
 }
