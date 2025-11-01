@@ -16,7 +16,7 @@ app.get('/health', async () => ({ ok: true }));
 
 type AwxPayload = Record<string, any>;
 
-function buildNtifyHeaders(p: AwxPayload) {
+function buildNtfyHeaders(p: AwxPayload) {
   const status = (p.status || p.job?.status || '').toString().toLowerCase();
   const success = status === 'successful' || status === 'success';
   const failed = status === 'failed' || status === 'error';
@@ -99,7 +99,7 @@ app.post('/publish', async (req, res) => {
 
     const ntfyHeaders: Record<string, string> = {
       'Content-Type': 'text/plain',
-      ...buildNtifyHeaders(payload),
+      ...buildNtfyHeaders(payload),
     };
     if (NTFY_USER && NTFY_PASS) {
       const b64 = Buffer.from(`${NTFY_USER}:${NTFY_PASS}`).toString('base64');
