@@ -5,6 +5,7 @@
   "description": "Tiny AWX → NTFY webhook relay (transforms AWX JSON into NTFY headers/body).",
   "type": "module",
   "license": "MIT",
+  "packageManager": "pnpm@9.12.0",
   "scripts": {
     "build": "tsc -p .",
     "start": "node dist/index.js",
