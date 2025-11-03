@@ -26,6 +26,10 @@ function cap(s = '') {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+function capWords(s = '') {
+  return s.replace(/\b[a-z]/g, (m) => m.toUpperCase());
+}
+
 const irregular: Record<string, { past: string; gerund: string }> = {
   update: { past: 'Updated', gerund: 'Updating' },
   deploy: { past: 'Deployed', gerund: 'Deploying' },
@@ -56,20 +60,17 @@ function buildTitle(statusRaw = '', actionRaw = '', stack = '', host = '') {
   const status = statusRaw.toLowerCase();
   const { past, gerund } = toForms(actionRaw || 'Task');
 
+  const S = capWords(stack) || 'Stack';
+  const H = host ? ` on ${capWords(host)}` : '';
+
   if (status === 'successful' || status === 'success') {
-    return `Successfully ${past} ${stack || 'Stack'}${
-      host ? ` on ${host}` : ''
-    }`.trim();
+    return `Successfully ${past} ${S}${H}`.trim();
   }
   if (status === 'failed' || status === 'error') {
-    return `Failed ${gerund} ${stack || 'Stack'}${
-      host ? ` on ${host}` : ''
-    }`.trim();
+    return `Failed ${gerund} ${S}${H}`.trim();
   }
   // Running / pending / canceled, etc.
-  return `${cap(status)} ${gerund} ${cap(stack) || 'Stack'}${
-    host ? ` on ${cap(host)}` : ''
-  }`.trim();
+  return `${cap(status)} ${gerund} ${S}${H}`.trim();
 }
 
 function buildNtfyHeaders(p: Record<string, any>) {
