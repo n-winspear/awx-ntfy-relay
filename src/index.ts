@@ -10,6 +10,11 @@ const NTFY_USER = process.env.NTFY_USER || '';
 const NTFY_PASS = process.env.NTFY_PASS || '';
 const RELAY_TOKEN = process.env.RELAY_TOKEN || '';
 
+// Build info
+const APP_VERSION = process.env.APP_VERSION || 'dev';
+const GIT_SHA = process.env.GIT_SHA || 'unknown';
+const BUILD_DATE = process.env.BUILD_DATE || '';
+
 const app = Fastify({ logger: true });
 
 app.get('/health', async () => ({ ok: true }));
@@ -187,5 +192,8 @@ app.post('/publish', async (req, res) => {
 });
 
 app.listen({ port: PORT, host: '0.0.0.0' }).then(() => {
+  app.log.info(
+    `awx-ntfy-relay v${APP_VERSION} (${GIT_SHA}) built ${BUILD_DATE}`
+  );
   app.log.info(`relay listening on :${PORT}`);
 });

@@ -20,6 +20,21 @@ RUN pnpm run build
 FROM node:22-alpine AS runtime
 WORKDIR /app
 
+# --- version/build metadata ---
+ARG APP_VERSION=0.0.0
+ARG GIT_SHA=dev
+ARG BUILD_DATE=unknown
+
+ENV APP_VERSION=${APP_VERSION}
+ENV GIT_SHA=${GIT_SHA}
+ENV BUILD_DATE=${BUILD_DATE}
+
+# Helpful OCI labels
+LABEL org.opencontainers.image.title="awx-ntfy-relay" \
+      org.opencontainers.image.version="${APP_VERSION}" \
+      org.opencontainers.image.revision="${GIT_SHA}" \
+      org.opencontainers.image.created="${BUILD_DATE}"
+
 # Copy only the bits we need to run
 COPY package.json pnpm-lock.yaml* ./
 RUN corepack enable && pnpm install --prod --frozen-lockfile --ignore-scripts
