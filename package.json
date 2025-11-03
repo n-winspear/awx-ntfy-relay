@@ -1,6 +1,6 @@
 {
   "name": "awx-ntfy-relay",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": false,
   "description": "Tiny AWX → NTFY webhook relay (transforms AWX JSON into NTFY headers/body).",
   "type": "module",
