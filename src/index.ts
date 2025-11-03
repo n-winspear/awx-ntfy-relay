@@ -62,8 +62,8 @@ function buildTitle(statusRaw = '', actionRaw = '', stack = '', host = '') {
     }`.trim();
   }
   // Running / pending / canceled, etc.
-  return `${cap(status)} ${gerund} ${stack || 'Stack'}${
-    host ? ` on ${host}` : ''
+  return `${cap(status)} ${gerund} ${cap(stack) || 'Stack'}${
+    host ? ` on ${cap(host)}` : ''
   }`.trim();
 }
 
@@ -112,7 +112,6 @@ function buildBody(p: AwxPayload) {
   const inv = p.inventory || p.inventory_name || p.inventory?.name;
 
   lines.push(
-    '', // Blank first line for better formatting in ntfy apps
     `Status: ${status ?? 'unknown'}`,
     template ? `Template: ${template}` : '',
     project ? `Project: ${project}` : '',
