@@ -3,6 +3,7 @@ import { fetch } from 'undici';
 
 // --- Config (env) ---
 const PORT = Number(process.env.PORT || 3000);
+const LOG_LEVEL = process.env.LOG_LEVEL || 'info';
 const NTFY_BASE = process.env.NTFY_BASE || 'http://ntfy:80';
 const NTFY_TOPIC = process.env.NTFY_TOPIC || 'awx';
 const NTFY_USER = process.env.NTFY_USER || '';
@@ -15,7 +16,11 @@ const APP_VERSION = process.env.APP_VERSION || 'dev';
 const GIT_SHA = process.env.GIT_SHA || 'unknown';
 const BUILD_DATE = process.env.BUILD_DATE || '';
 
-const app = Fastify({ logger: true });
+const app = Fastify({
+  logger: {
+    level: LOG_LEVEL,
+  },
+});
 
 // Health endpoint
 app.get('/health', async () => ({
@@ -205,6 +210,8 @@ app.post('/publish', async (req, res) => {
       payload = { message: String(req.body ?? '') };
     }
 
+    app.log.debug({ headers: req.headers, payload }, 'Parsed incoming payload');
+
     // Enrich from AWX if survey fields are missing
     try {
       const needsAction = !payload.app_action;
@@ -213,9 +220,12 @@ app.post('/publish', async (req, res) => {
       const jobId = Number(payload.id || payload.job?.id || 0);
 
       if ((needsAction || needsStack || needsHost) && jobId) {
+        app.log.debug({ jobId }, 'Enrichment: checking AWX for job');
         const job = await fetchAwxJob(jobId);
         if (job) {
+          app.log.debug({ job }, 'Fetched AWX job');
           const fromExtra = pluckSurveyVars(job.extra_vars);
+          app.log.debug({ fromExtra }, 'Survey vars extracted');
           payload.app_action = payload.app_action || fromExtra.app_action;
           payload.stack_name = payload.stack_name || fromExtra.stack_name;
           payload.target_host = payload.target_host || fromExtra.target_host;
@@ -234,6 +244,8 @@ app.post('/publish', async (req, res) => {
             job.name;
 
           payload.limit = payload.limit || job.limit;
+        } else {
+          app.log.warn({ jobId }, 'No job found or AWX fetch failed');
         }
       }
     } catch (e) {
@@ -257,6 +269,17 @@ app.post('/publish', async (req, res) => {
     }
 
     const body = buildBody(payload);
+
+    app.log.debug(
+      {
+        topic,
+        target,
+        ntfyHeaders,
+        bodyPreview: body.substring(0, 200),
+      },
+      'Publishing to NTFY'
+    );
+
     const r = await fetch(target, {
       method: 'POST',
       headers: ntfyHeaders,
@@ -265,7 +288,7 @@ app.post('/publish', async (req, res) => {
 
     if (!r.ok) {
       const text = await r.text();
-      req.log.error({ status: r.status, text }, 'NTFY publish failed');
+      app.log.error({ status: r.status, text }, 'NTFY publish failed');
       return res
         .status(502)
         .send({ error: 'ntfy_failed', status: r.status, text });
