@@ -16,45 +16,93 @@ app.get('/health', async () => ({ ok: true }));
 
 type AwxPayload = Record<string, any>;
 
+// Helpers
+function cap(s = '') {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+const irregular: Record<string, { past: string; gerund: string }> = {
+  update: { past: 'Updated', gerund: 'Updating' },
+  deploy: { past: 'Deployed', gerund: 'Deploying' },
+  restart: { past: 'Restarted', gerund: 'Restarting' },
+  teardown: { past: 'Tore Down', gerund: 'Tearing Down' },
+  destroy: { past: 'Destroyed', gerund: 'Destroying' },
+  bootstrap: { past: 'Bootstrapped', gerund: 'Bootstrapping' },
+  reconcile: { past: 'Reconciled', gerund: 'Reconciling' },
+  backup: { past: 'Backed Up', gerund: 'Backing Up' },
+  restore: { past: 'Restored', gerund: 'Restoring' },
+  install: { past: 'Installed', gerund: 'Installing' },
+  upgrade: { past: 'Upgraded', gerund: 'Upgrading' },
+};
+
+function toForms(actionRaw = '') {
+  const key = actionRaw.trim().toLowerCase();
+  if (irregular[key]) return irregular[key];
+
+  // naive fallback: “Xed” / “Xing”
+  const base = cap(key);
+  const endsE = /e$/i.test(base);
+  const past = endsE ? `${base}d` : `${base}ed`;
+  const ger = endsE ? `${base.slice(0, -1)}ing` : `${base}ing`;
+  return { past, gerund: ger };
+}
+
+function buildTitle(statusRaw = '', actionRaw = '', stack = '', host = '') {
+  const status = statusRaw.toLowerCase();
+  const { past, gerund } = toForms(actionRaw || 'Task');
+
+  if (status === 'successful' || status === 'success') {
+    return `Successfully ${past} ${stack || 'Stack'}${
+      host ? ` on ${host}` : ''
+    }`.trim();
+  }
+  if (status === 'failed' || status === 'error') {
+    return `Failed ${gerund} ${stack || 'Stack'}${
+      host ? ` on ${host}` : ''
+    }`.trim();
+  }
+  // Running / pending / canceled, etc.
+  return `${cap(status)} ${gerund} ${stack || 'Stack'}${
+    host ? ` on ${host}` : ''
+  }`.trim();
+}
+
 function buildNtfyHeaders(p: Record<string, any>) {
-  const status = (p.status || p.job?.status || '').toString().toLowerCase();
-  const success = status === 'successful' || status === 'success';
-  const failed = status === 'failed' || status === 'error';
-
-  const jobName = p.job_name || p.job?.name || p.template_name || 'AWX Job';
-  const host = p.target_host || p.host || p.inventory || '';
+  const status = (p.status || p.job?.status || '').toString();
   const action = (p.app_action || '').toString();
-  const stack = (p.stack_name || '').toString();
+  const stack = (
+    p.stack_name ||
+    p.job_name ||
+    p.template_name ||
+    p.job?.name ||
+    ''
+  ).toString();
+  const host = (p.target_host || p.inventory || '').toString();
 
-  // Title without emoji (ASCII-safe)
-  const titleCore = action
-    ? action.toUpperCase()
-    : (status || 'STATUS').toUpperCase();
-  const title = [jobName, titleCore, host ? `on ${host}` : '']
-    .filter(Boolean)
-    .join(' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const title = buildTitle(status, action, stack, host);
 
-  // Tags: add emoji via tag-names supported by ntfy
-  const tags: string[] = [
-    success ? 'white_check_mark' : failed ? 'x' : '', // emoji tag
-    'awx',
-    status || 'unknown',
-    stack || '',
-    action || '',
-  ].filter(Boolean);
+  // Tags: add emoji names + context tags
+  const tags: string[] = ['awx'];
+  const s = status.toLowerCase();
+  if (s === 'successful' || s === 'success') tags.push('white_check_mark');
+  else if (s === 'failed' || s === 'error') tags.push('x');
+  if (action) tags.push(action.toLowerCase());
+  if (stack) tags.push(stack.toLowerCase());
 
   const hdrs: Record<string, string> = {
     Title: title,
-    Priority: failed ? 'high' : success ? 'default' : 'low',
+    Priority:
+      s === 'failed' || s === 'error'
+        ? 'high'
+        : s === 'successful'
+        ? 'default'
+        : 'low',
     Tags: tags.join(','),
   };
-
   if (p.url) hdrs['Click'] = String(p.url);
+
   return hdrs;
 }
-
 function buildBody(p: AwxPayload) {
   const lines: string[] = [];
   const status = p.status || p.job?.status;
@@ -64,6 +112,7 @@ function buildBody(p: AwxPayload) {
   const inv = p.inventory || p.inventory_name || p.inventory?.name;
 
   lines.push(
+    '', // Blank first line for better formatting in ntfy apps
     `Status: ${status ?? 'unknown'}`,
     template ? `Template: ${template}` : '',
     project ? `Project: ${project}` : '',
