@@ -98,12 +98,21 @@ async function fetchAwxJob(jobId: number): Promise<AwxJob | null> {
 }
 
 function pluckSurveyVars(extra: unknown): SurveyVars {
-  const e =
-    extra && typeof extra === 'object' ? (extra as Record<string, any>) : {};
+  let e: any = {};
+  try {
+    if (typeof extra === 'string') {
+      e = JSON.parse(extra); // <-- NEW: handle stringified extra_vars
+    } else if (extra && typeof extra === 'object') {
+      e = extra as Record<string, any>;
+    }
+  } catch (err) {
+    app.log.warn({ err }, 'Failed to parse extra_vars');
+  }
+
   return {
-    app_action: e.app_action,
-    stack_name: e.stack_name,
-    target_host: e.target_host,
+    app_action: e?.app_action,
+    stack_name: e?.stack_name,
+    target_host: e?.target_host,
   };
 }
 
