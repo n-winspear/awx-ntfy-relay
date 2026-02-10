@@ -16,7 +16,7 @@ services:
       - backend
     labels:
       traefik.enable: true
-      traefik.http.routers.awx-ntfy-relay.rule: Host(`relay.ayther.duckdns.org`)
+      traefik.http.routers.awx-ntfy-relay.rule: Host(`relay.example.com`)
       traefik.http.routers.awx-ntfy-relay.entrypoints: websecure
       traefik.http.routers.awx-ntfy-relay.tls: true
       traefik.http.routers.awx-ntfy-relay.middlewares: secure-headers@file
