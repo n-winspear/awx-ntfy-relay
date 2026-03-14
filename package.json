@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "fastify": "^5.7.4",
-    "undici": "^6.23.0"
+    "undici": "^6.24.0"
   },
   "devDependencies": {
     "@types/node": "^24.9.2",
