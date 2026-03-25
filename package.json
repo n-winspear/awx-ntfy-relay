@@ -13,7 +13,7 @@
     "lint": "node -e \"console.log('lint placeholder')\""
   },
   "dependencies": {
-    "fastify": "^5.7.4",
+    "fastify": "^5.8.3",
     "undici": "^6.23.0"
   },
   "devDependencies": {
